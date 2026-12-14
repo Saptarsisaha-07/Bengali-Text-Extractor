@@ -118,11 +118,10 @@ def extract_pdf(
 
     for page_number in range(total_pages):
         direct_text = direct_texts[page_number]
-        ratio = validator.bengali_ratio(direct_text)
-        dict_ratio = validator.dictionary_hit_ratio(direct_text)
-        use_direct = (not force_ocr) and validator.is_page_text_usable(
+        ratio, dict_ratio, usable = validator.analyze_page_text(
             direct_text, ratio_threshold=ratio_threshold, dict_threshold=dict_threshold
         )
+        use_direct = (not force_ocr) and usable
 
         if use_direct:
             pages_by_index[page_number] = PageResult(
