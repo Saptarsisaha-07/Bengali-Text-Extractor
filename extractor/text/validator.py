@@ -64,11 +64,10 @@ def bengali_ratio(text: str) -> float:
     Fraction of non-whitespace characters in `text` that fall in the
     Bengali Unicode block. Returns 0.0 for empty/whitespace-only text.
     """
-    stripped_chars = [c for c in text if not c.isspace()]
-    if not stripped_chars:
+    non_ws = sum(1 for c in text if not c.isspace())
+    if not non_ws:
         return 0.0
-    bengali_chars = BENGALI_BLOCK_PATTERN.findall(text)
-    return len(bengali_chars) / len(stripped_chars)
+    return len(BENGALI_BLOCK_PATTERN.findall(text)) / non_ws
 
 
 def dictionary_hit_ratio(text: str) -> float:
@@ -85,6 +84,31 @@ def dictionary_hit_ratio(text: str) -> float:
     return hits / len(tokens)
 
 
+def analyze_page_text(
+    text: str,
+    ratio_threshold: float = DEFAULT_BENGALI_RATIO_THRESHOLD,
+    dict_threshold: float = DEFAULT_DICT_HIT_THRESHOLD,
+    min_chars: int = MIN_MEANINGFUL_CHARS,
+) -> tuple[float, float, bool]:
+    """
+    Compute `(bengali_ratio, dict_hit_ratio, is_usable)` in a single pass.
+    """
+    non_ws = sum(1 for c in text if not c.isspace())
+    ratio = (len(BENGALI_BLOCK_PATTERN.findall(text)) / non_ws) if non_ws else 0.0
+    tokens = BENGALI_TOKEN_PATTERN.findall(text)
+    dict_ratio = (
+        sum(1 for tok in tokens if tok in COMMON_BENGALI_WORDS) / len(tokens)
+        if tokens
+        else 0.0
+    )
+    usable = (
+        non_ws >= min_chars
+        and ratio >= ratio_threshold
+        and (len(tokens) < 5 or dict_ratio >= dict_threshold)
+    )
+    return ratio, dict_ratio, usable
+
+
 def is_page_text_usable(
     text: str,
     ratio_threshold: float = DEFAULT_BENGALI_RATIO_THRESHOLD,
@@ -95,30 +119,14 @@ def is_page_text_usable(
     Main routing decision for a single page's direct-extracted text.
 
     Returns True  -> keep the direct-extracted text as-is.
-    Returns False -> route this page to the OCR pipeline instead.
-
-    A page passes only if it has enough content AND passes both the
-    Unicode-block ratio check AND the common-word dictionary check.
-    Short pages (below min_chars, e.g. a page with just a page number or
-    a single heading) skip the dictionary check since there may not be
-    enough tokens for it to be a meaningful signal, and instead rely on
-    the Unicode-ratio check alone.
+    Returns False -> route this page to Gemini Vision instead.
     """
-    non_ws_len = len([c for c in text if not c.isspace()])
-    if non_ws_len < min_chars:
-        return False
-
-    if bengali_ratio(text) < ratio_threshold:
-        return False
-
-    tokens = BENGALI_TOKEN_PATTERN.findall(text)
-    # Not enough tokens for the dictionary check to be statistically
-    # meaningful (e.g. a short heading) -- fall back to the ratio check
-    # result alone, which we already know passed at this point.
-    if len(tokens) < 5:
-        return True
-
-    return dictionary_hit_ratio(text) >= dict_threshold
+    return analyze_page_text(
+        text,
+        ratio_threshold=ratio_threshold,
+        dict_threshold=dict_threshold,
+        min_chars=min_chars,
+    )[2]
 
 
 def normalize_text(text: str) -> str:
