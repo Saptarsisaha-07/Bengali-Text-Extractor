@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avatar Studio — Bengali Document Extractor (UI Preview)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink-950: #0D1017; --ink-900: #151923; --ink-850: #191E2A; --ink-800: #252B3B; --ink-750: #323A4F;
+      --paper: #EDE7D8; --paper-dim: #A79F8E; --paper-faint: #756F61;
+      --brass: #D2A353; --brass-bright: #E8BE72; --brass-dim: #8C6E37; --brass-glow: rgba(210,163,83,0.16);
+      --teal: #67958A; --teal-bright: #84B3A7; --teal-glow: rgba(103,149,138,0.18);
+      --amber: #D4973B;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 500px at 50% -140px, rgba(210,163,83,0.07), transparent 65%), var(--ink-950);
+      color: var(--paper);
+      font-family: 'IBM Plex Sans', sans-serif;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 24px 40px;
+    }
+
+    /* Topbar & Hero */
+    #topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 4px 14px; border-bottom: 1px solid var(--ink-800); margin-bottom: 4px;
+    }
+    #topbar .word { font-family: 'Newsreader', serif; font-size: 21px; letter-spacing: -0.01em; color: var(--paper); }
+    #topbar .word em { font-style: italic; color: var(--brass); }
+    #topbar .status {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--paper-dim);
+      background: var(--ink-900); border: 1px solid var(--ink-800);
+      padding: 6px 14px 6px 11px; border-radius: 999px;
+    }
+    #topbar .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+
+    #hero { text-align: center; padding: 18px 16px 22px; }
+    #hero .kicker {
+      display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--brass);
+      margin-bottom: 8px; letter-spacing: 0.09em; text-transform: uppercase;
+    }
+    #hero h1 {
+      font-family: 'Newsreader', serif; font-weight: 400; font-size: 38px; line-height: 1.14;
+      letter-spacing: -0.015em; color: var(--paper); margin: 0 0 8px;
+    }
+    #hero h1 em { font-style: italic; color: var(--brass); }
+    #hero p { color: var(--paper-dim); font-size: 14.5px; max-width: 58ch; margin: 0 auto; line-height: 1.58; }
+
+    /* Two-column layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 5fr 6fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel-card {
+      background: linear-gradient(180deg, #161B26 0%, #121620 100%);
+      border: 1px solid var(--ink-800);
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 14px 34px -20px rgba(0,0,0,0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--ink-800);
+    }
+    .panel-title-wrap { display: flex; align-items: center; gap: 10px; }
+    .step-num {
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500;
+      color: var(--brass); background: rgba(210,163,83,0.12);
+      border: 1px solid rgba(210,163,83,0.28); border-radius: 6px;
+      padding: 3px 8px; letter-spacing: 0.05em;
+    }
+    .step-title {
+      font-family: 'Newsreader', serif; font-size: 21px; font-weight: 500;
+      color: var(--paper); letter-spacing: -0.01em;
+    }
+    .panel-sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--paper-faint); }
+
+    /* Tabs */
+    .tab-nav {
+      display: flex; gap: 4px; border-bottom: 1px solid var(--ink-800); margin-bottom: 10px;
+    }
+    .tab-btn {
+      font-family: 'IBM Plex Sans', sans-serif; font-size: 13.5px; font-weight: 500;
+      color: var(--paper-dim); padding: 8px 14px; border-radius: 6px 6px 0 0;
+      border: none; background: transparent; cursor: pointer;
+    }
+    .tab-btn.selected {
+      color: var(--brass-bright);
+      border-bottom: 2px solid var(--brass);
+      background: rgba(210,163,83,0.06);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Sample picker / Dropzone */
+    .dropzone {
+      background: var(--ink-950);
+      border: 1px dashed var(--ink-750);
+      border-radius: 10px;
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--paper-dim);
+      font-size: 13.5px;
+    }
+    .dropzone strong { color: var(--paper); display: block; margin-bottom: 6px; font-weight: 500; }
+    .sample-row {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px;
+    }
+    .sample-chip {
+      font-family: 'IBM Plex Mono', monospace; font-size: 11.5px;
+      color: var(--paper-dim); background: #151923; border: 1px solid var(--ink-800);
+      border-radius: 6px; padding: 6px 10px; cursor: pointer;
+    }
+    .sample-chip.active {
+      color: var(--brass-bright); border-color: var(--brass); background: rgba(210,163,83,0.12);
+    }
+
+    label.field-label {
+      display: block; font-size: 12px; color: var(--paper-dim); margin-bottom: 6px; font-weight: 500;
+    }
+    textarea {
+      width: 100%; resize: vertical;
+      background: #0B0E14; border: 1px solid var(--ink-800);
+      color: var(--paper); font-family: 'Noto Serif Bengali', 'IBM Plex Sans', serif;
+      font-size: 15.5px; line-height: 1.85; border-radius: 8px; padding: 14px 16px;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: var(--brass); box-shadow: 0 0 0 3px var(--brass-glow);
+    }
+    .audit-log {
+      font-family: 'IBM Plex Mono', 'Noto Serif Bengali', monospace;
+      font-size: 12.5px; line-height: 1.65; color: #D7D0C0;
+    }
+
+    /* Buttons */
+    .gold-btn {
+      width: 100%;
+      background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
+      color: #0D1017; font-weight: 600; font-size: 14.5px; letter-spacing: 0.01em;
+      padding: 12px 24px; border-radius: 8px; border: none;
+      box-shadow: 0 10px 22px -10px rgba(210,163,83,0.65); cursor: pointer;
+    }
+    .gold-btn:hover { filter: brightness(1.06); }
+
+    .btn-row { display: flex; gap: 10px; align-items: center; }
+    .dl-btn {
+      flex: 1; border-radius: 8px; font-weight: 500; font-size: 13.5px; padding: 10px 18px;
+      border: 1px solid rgba(132,179,167,0.5); background: rgba(103,149,138,0.16);
+      color: var(--teal-bright); cursor: pointer; text-align: center;
+    }
+    .dl-btn:hover { border-color: var(--teal-bright); background: rgba(103,149,138,0.22); }
+    .copy-btn {
+      border-radius: 8px; font-size: 12.5px; padding: 10px 14px;
+      border: 1px solid var(--ink-750); background: #1A1F2B; color: var(--paper); cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--brass); }
+
+    /* Metrics Grid */
+    .diag-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .diag-card {
+      background: #0B0E14; border: 1px solid var(--ink-800); border-radius: 8px;
+      padding: 11px 13px; display: flex; flex-direction: column; justify-content: space-between; min-height: 74px;
+    }
+    .diag-card .diag-label {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--paper-faint);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;
+    }
+    .diag-card .diag-val {
+      font-size: 18px; font-weight: 600; color: var(--brass-bright); line-height: 1.25; font-variant-numeric: tabular-nums;
+    }
+    .diag-card .diag-val.good { color: var(--teal-bright); }
+    .diag-card .diag-sub {
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--paper-dim); margin-top: 3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .info-banner {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: #0B0E14; border: 1px solid var(--ink-800); border-left: 3px solid var(--teal);
+      padding: 10px 14px; border-radius: 8px; font-size: 13.5px; color: var(--paper);
+    }
+    .info-banner .pill {
+      flex-shrink: 0; font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--teal-bright); background: var(--teal-glow);
+      padding: 3px 7px; border-radius: 4px; margin-top: 2px;
+    }
+    .info-banner .intro-bn { font-family: 'Noto Serif Bengali', 'IBM Plex Sans', serif; font-size: 15px; line-height: 1.5; }
+
+    /* Section 3 Audit Table */
+    #audit-section { margin-top: 16px; }
+    .audit-pill {
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      color: var(--teal-bright); background: rgba(103,149,138,0.12); border: 1px solid rgba(103,149,138,0.35);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; border: 1px solid var(--ink-800); border-radius: 8px; overflow: hidden; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--ink-800); font-variant-numeric: tabular-nums; }
+    th { background: #191E2A; color: var(--paper-dim); font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; }
+    tr:nth-child(even) td { background: #10141D; }
+    tr:nth-child(odd) td { background: #141924; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="topbar">
+      <div class="word">Avatar <em>Document Extractor</em></div>
+      <div class="status"><span class="dot"></span> Layer 1 · UI Preview</div>
+    </div>
+
+    <div id="hero">
+      <div class="kicker">Layer 1 · PDF, TXT &amp; Unicode Normalization</div>
+      <h1>Bengali PDF &amp; Text <em>Extractor</em></h1>
+      <p>Extract clean, Unicode-normalized Bengali text from digital PDFs (PyMuPDF), scanned or broken-font book pages (Gemini Vision), text files, or pasted passages.</p>
+    </div>
+
+    <div class="main-grid">
+      <!-- Panel 01: Input Source -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="step-num">01</span>
+            <span class="step-title">Input Source</span>
+          </div>
+          <span class="panel-sub">PDF · TXT · Raw text</span>
+        </div>
+
+        <div>
+          <div class="tab-nav">
+            <button class="tab-btn selected" data-tab="file" onclick="switchTab('file')">Upload File (PDF / TXT)</button>
+            <button class="tab-btn" data-tab="text" onclick="switchTab('text')">Paste Text</button>
+          </div>
+
+          <div id="tab-file" class="tab-pane active">
+            <div class="dropzone">
+              <strong id="selected-file-label">অন্তরাধিকার.pdf (38 pages · Broken legacy font)</strong>
+              <span>Select a sample preset below to preview how Layer 1 handles each document type:</span>
+              <div class="sample-row">
+                <button class="sample-chip active" onclick="selectSample('scanned', this)">Scanned / Legacy PDF (Gemini)</button>
+                <button class="sample-chip" onclick="selectSample('digital', this)">Digital Unicode PDF (PyMuPDF)</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-text" class="tab-pane">
+            <label class="field-label" for="paste-box">Paste Bengali Text</label>
+            <textarea id="paste-box" rows="7">বাইরে তখন প্রচণ্ড বৃষ্টি পড়ছিল। অর্ণব জানালার পাশে বসে একটা পুরোনো বই পড়ছিল।</textarea>
+          </div>
+        </div>
+
+        <button class="gold-btn" onclick="runPreview()">Extract &amp; Normalize Text</button>
+      </section>
+
+      <!-- Panel 02: Extracted Output -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="step-num">02</span>
+            <span class="step-title">Extracted Output</span>
+          </div>
+          <span class="panel-sub">UTF-8 clean text</span>
+        </div>
+
+        <div class="diag-grid" id="metrics-grid">
+          <div class="diag-card">
+            <div class="diag-label">Extraction Mode</div>
+            <div class="diag-val good" id="m-mode">Gemini Vision</div>
+            <div class="diag-sub" id="m-sub">gemini-3.5-flash-lite</div>
+          </div>
+          <div class="diag-card">
+            <div class="diag-label">Pages</div>
+            <div class="diag-val" id="m-pages">38</div>
+            <div class="diag-sub" id="m-pages-sub">0 direct · 38 Vision</div>
+          </div>
+          <div class="diag-card">
+            <div class="diag-label">Bengali Script</div>
+            <div class="diag-val good" id="m-ben">94.8%</div>
+            <div class="diag-sub">Unicode density</div>
+          </div>
+          <div class="diag-card">
+            <div class="diag-label">Dictionary Match</div>
+            <div class="diag-val good" id="m-dict">41.2%</div>
+            <div class="diag-sub">Lexicon coverage</div>
+          </div>
+          <div class="diag-card">
+            <div class="diag-label">Words</div>
+            <div class="diag-val" id="m-words">8,640</div>
+            <div class="diag-sub">Extracted tokens</div>
+          </div>
+          <div class="diag-card">
+            <div class="diag-label">Characters</div>
+            <div class="diag-val" id="m-chars">54,210</div>
+            <div class="diag-sub" id="m-fixes">14 auto-fixes</div>
+          </div>
+        </div>
+
+        <div class="info-banner" id="intro-banner">
+          <span class="pill">Intro</span>
+          <span class="intro-bn" id="intro-text">অন্তরাধিকার। লেখক মোহাম্মদ শাহজামান শুভ।</span>
+        </div>
+
+        <div>
+          <label class="field-label" for="output-box">Clean Extracted Text</label>
+          <textarea id="output-box" rows="10" readonly>ভূমিকা
+
+“কে বেশি মানুষ—যে অনুভব করে, না যে জন্মসূত্রে মানুষ?”
+
+এই প্রশ্নের উত্তর খুঁজতেই গড়ে উঠেছে “অন্তরাধিকার”—এক এমন ভবিষ্যতের গল্প, যেখানে মানুষ আর কৃত্রিম সত্ত্বার সীমারেখা দিন দিন অস্পষ্ট হয়ে উঠেছে। কেউ অনুভব শেখাচ্ছে যন্ত্রকে, আবার কেউ নিজেই হয়ে উঠছে যন্ত্রতুল্য। ভালোবাসা, দুঃখ, স্মৃতি, ক্ষমা—এসব কি কেবল রক্তমাংসের অভিজ্ঞতা, না কি কোডের ভাষাতেও প্রকাশ পায়?
+
+অধ্যায় ১: পুনরাবিষ্কারের যুগ
+
+আকাশ আজকাল বড় বেশি নীল। অন্তত, সেটাই বলে ‘আবেগপটু সংস্করণ ৬.৩’। শহরের অলিগলিতে এখনো হিউম্যান-ক্লাস্টার ২.০ নামের কৃত্রিম বুদ্ধিমত্তা দ্বারা নকশাকৃত মানুষদের ছায়া ঘুরে বেড়ায়। মায়ের পায়ে রাঙা জবা, ও শিব, তোর কপালে আখার ছাই……অ-হ্-হ্-হ্! কি শোনালে রামজয়।</textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="dl-btn" id="dl-btn" onclick="downloadSample()">Download অন্তরাধিকার.txt</button>
+          <button class="copy-btn" onclick="copyOutput(this)">Copy Text</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Panel 03: Page Breakdown & Audit Report -->
+    <section class="panel-card" id="audit-section">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="step-num">03</span>
+          <span class="step-title">Page Breakdown &amp; Audit Report</span>
+        </div>
+        <span class="audit-pill">All checks passed</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Page #</th>
+            <th>Method</th>
+            <th>Bengali Ratio</th>
+            <th>Dict Hit Ratio</th>
+            <th>Words</th>
+            <th>Corrections</th>
+          </tr>
+        </thead>
+        <tbody id="audit-tbody">
+          <tr><td>1</td><td>OCR</td><td>93.4%</td><td>40.1%</td><td>215</td><td>1</td></tr>
+          <tr><td>2</td><td>OCR</td><td>95.2%</td><td>42.8%</td><td>248</td><td>0</td></tr>
+          <tr><td>3</td><td>OCR</td><td>94.9%</td><td>41.0%</td><td>231</td><td>2</td></tr>
+        </tbody>
+      </table>
+
+      <div>
+        <label class="field-label" for="audit-log">Extraction Audit Log</label>
+        <textarea id="audit-log" class="audit-log" rows="4" readonly>Extraction completed cleanly.
+Summary: 38 page(s) total -- 0 extracted directly (PyMuPDF), 38 processed via Gemini Vision.
+
+CORRECTION LOG -- automatic text-layer punctuation alignments applied.
+Page 1: [punctuation fixed from the PDF's text layer] 'যুগ!' -> 'যুগ।'</textarea>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      scanned: {
+        file: "অন্তরাধিকার.pdf (38 pages · Broken legacy font)",
+        dl: "Download অন্তরাধিকার.txt",
+        mode: "Gemini Vision", sub: "gemini-3.5-flash-lite",
+        pages: "38", pagesSub: "0 direct · 38 Vision",
+        ben: "94.8%", dict: "41.2%", words: "8,640", chars: "54,210", fixes: "14 auto-fixes",
+        intro: "অন্তরাধিকার। লেখক মোহাম্মদ শাহজামান শুভ।",
+        text: `ভূমিকা\n\n“কে বেশি মানুষ—যে অনুভব করে, না যে জন্মসূত্রে মানুষ?”\n\nএই প্রশ্নের উত্তর খুঁজতেই গড়ে উঠেছে “অন্তরাধিকার”—এক এমন ভবিষ্যতের গল্প, যেখানে মানুষ আর কৃত্রিম সত্ত্বার সীমারেখা দিন দিন অস্পষ্ট হয়ে উঠেছে। কেউ অনুভব শেখাচ্ছে যন্ত্রকে, আবার কেউ নিজেই হয়ে উঠছে যন্ত্রতুল্য। ভালোবাসা, দুঃখ, স্মৃতি, ক্ষমা—এসব কি কেবল রক্তমাংসের অভিজ্ঞতা, না কি কোডের ভাষাতেও প্রকাশ পায়?\n\nঅধ্যায় ১: পুনরাবিষ্কারের যুগ\n\nআকাশ আজকাল বড় বেশি নীল। অন্তত, সেটাই বলে ‘আবেগপটু সংস্করণ ৬.৩’। শহরের অলিগলিতে এখনো হিউম্যান-ক্লাস্টার ২.০ নামের কৃত্রিম বুদ্ধিমত্তা দ্বারা নকশাকৃত মানুষদের ছায়া ঘুরে বেড়ায়। মায়ের পায়ে রাঙা জবা, ও শিব, তোর কপালে আখার ছাই……অ-হ্-হ্-হ্! কি শোনালে রামজয়।`,
+        rows: [
+          ["1", "OCR", "93.4%", "40.1%", "215", "1"],
+          ["2", "OCR", "95.2%", "42.8%", "248", "0"],
+          ["3", "OCR", "94.9%", "41.0%", "231", "2"]
+        ],
+        log: `Extraction completed cleanly.\nSummary: 38 page(s) total -- 0 extracted directly (PyMuPDF), 38 processed via Gemini Vision.\n\nCORRECTION LOG -- automatic text-layer punctuation alignments applied.\nPage 1: [punctuation fixed from the PDF's text layer] 'যুগ!' -> 'যুগ।'`
+      },
+      digital: {
+        file: "রবীন্দ্র_ছোটগল্প.pdf (12 pages · Digital Unicode)",
+        dl: "Download রবীন্দ্র_ছোটগল্প.txt",
+        mode: "Direct Text", sub: "PyMuPDF Unicode layer",
+        pages: "12", pagesSub: "12 direct · 0 Vision",
+        ben: "97.6%", dict: "46.5%", words: "3,420", chars: "21,180", fixes: "0 auto-fixes",
+        intro: "পোস্টমাস্টার। লেখক রবীন্দ্রনাথ ঠাকুর।",
+        text: `প্রথম পরিচ্ছেদ\n\nপোস্টমাস্টার কলিকাতার ছেলে। জলের মাছকে ডাঙায় তুলিলে যেরকম হয়, এই গণ্ডগ্রামের মধ্যে আসিয়া পোস্টমাস্টারেরও সেই দশা উপস্থিত হইয়াছে। একখানি অন্ধকার আটচালার মধ্যে তাহার আপিস; অদূরে একটি পানা-পুকুর এবং তাহার চারি পাড়ে জঙ্গল।\n\nগ্রামখানি নিতান্ত ক্ষুদ্র, কিন্তু একটি নীলকুঠি আছে—সেই নীলকুঠির অধ্যক্ষ অনেক চেষ্টায় এই নূতন পোস্ট-আপিস স্থাপন করাইয়াছেন।`,
+        rows: [
+          ["1", "DIRECT", "97.4%", "45.8%", "288", "0"],
+          ["2", "DIRECT", "97.9%", "47.2%", "294", "0"]
+        ],
+        log: `Extraction completed cleanly.\nSummary: 12 page(s) total -- 12 extracted directly (PyMuPDF), 0 processed via Gemini Vision.`
+      }
+    };
+
+    let currentTab = "file";
+    let currentSample = "scanned";
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("selected", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + tab).classList.add("active");
+    }
+
+    function selectSample(name, btn) {
+      currentSample = name;
+      document.querySelectorAll(".sample-chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("selected-file-label").textContent = SAMPLES[name].file;
+      runPreview();
+    }
+
+    function runPreview() {
+      if (currentTab === "text") {
+        const txt = document.getElementById("paste-box").value.trim() || "বাইরে তখন প্রচণ্ড বৃষ্টি পড়ছিল।";
+        document.getElementById("m-mode").textContent = "Pasted Text";
+        document.getElementById("m-sub").textContent = "UTF-8 input";
+        document.getElementById("m-pages").textContent = "1";
+        document.getElementById("m-pages-sub").textContent = "1 direct · 0 Vision";
+        document.getElementById("m-ben").textContent = "96.0%";
+        document.getElementById("m-dict").textContent = "44.0%";
+        document.getElementById("m-words").textContent = String(txt.split(/\s+/).length);
+        document.getElementById("m-chars").textContent = String(txt.length);
+        document.getElementById("m-fixes").textContent = "0 auto-fixes";
+        document.getElementById("intro-banner").style.display = "none";
+        document.getElementById("output-box").value = txt;
+        document.getElementById("dl-btn").textContent = "Download extracted_text.txt";
+        document.getElementById("audit-tbody").innerHTML = `<tr><td>1</td><td>DIRECT</td><td>96.0%</td><td>44.0%</td><td>${txt.split(/\s+/).length}</td><td>0</td></tr>`;
+        document.getElementById("audit-log").value = "Extraction completed cleanly.\nSummary: 1 page(s) total -- 1 extracted directly (PyMuPDF), 0 processed via Gemini Vision.";
+        return;
+      }
+
+      const s = SAMPLES[currentSample];
+      document.getElementById("m-mode").textContent = s.mode;
+      document.getElementById("m-sub").textContent = s.sub;
+      document.getElementById("m-pages").textContent = s.pages;
+      document.getElementById("m-pages-sub").textContent = s.pagesSub;
+      document.getElementById("m-ben").textContent = s.ben;
+      document.getElementById("m-dict").textContent = s.dict;
+      document.getElementById("m-words").textContent = s.words;
+      document.getElementById("m-chars").textContent = s.chars;
+      document.getElementById("m-fixes").textContent = s.fixes;
+      document.getElementById("intro-banner").style.display = "flex";
+      document.getElementById("intro-text").textContent = s.intro;
+      document.getElementById("output-box").value = s.text;
+      document.getElementById("dl-btn").textContent = s.dl;
+      document.getElementById("audit-tbody").innerHTML = s.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+      document.getElementById("audit-log").value = s.log;
+    }
+
+    function downloadSample() {
+      const text = document.getElementById("output-box").value;
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = document.getElementById("dl-btn").textContent.replace("Download ", "");
+      a.click();
+    }
+
+    function copyOutput(btn) {
+      navigator.clipboard?.writeText(document.getElementById("output-box").value);
+      const old = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }
+  </script>
+</body>
+</html>
