@@ -465,7 +465,7 @@ def _build_audit_outputs(result):
         for p in result.pages
     ]
 
-    correction_text = result.correction_log() if hasattr(result, "correction_log") else ""
+    correction_text = result.correction_log()
     report_lines = [
         "Extraction completed cleanly.",
         f"Summary: {result.summary}",
