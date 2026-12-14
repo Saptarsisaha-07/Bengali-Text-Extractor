@@ -246,8 +246,7 @@ def _representative(cluster, conf_of=None):
     there for why only the EDGES are cleaned), THEN the most frequent
     cleaned value wins. Ties -- very common, since a two-page excerpt gives
     two readings that may each differ by one character -- are broken by
-    Tesseract's own confidence in the line (`conf_of(page_index)`, mean
-    word confidence of that page's edge line), and only as a last resort by
+    OCR engine confidence (`conf_of(page_index)`), and only as a last resort by
     length. "The longer one" used to decide these ties, which is arbitrary:
     a longer reading is as likely to carry a spurious extra character as a
     missing one.
@@ -512,7 +511,7 @@ def detect_footer_lines(pages_text, last_confs=None):
 
     When several pages carry a byline and the OCR read the name slightly
     differently on each, the reading that most pages agree on wins; ties go
-    to the reading Tesseract was most confident about (`last_confs`, a
+    to the reading with higher OCR confidence (`last_confs`, a
     list parallel to pages_text of each page's last-line OCR confidence),
     and only then to the longer one.
     """
